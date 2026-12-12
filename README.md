@@ -4,6 +4,41 @@
 
 This project ports open-source Rockbox game logic into a native, freestanding MIPS32 card app for DiamondBond's Shanling Q2 firmware. This is **not** an emulator or a `.rock` plugin launcher.
 
+<!-- q2-readme-screenshots:start -->
+## Screenshots
+
+Actual app renderer output captured in the desktop host test environment.
+
+<p align="center">
+  <img src="docs/screenshots/pong.png" alt="Pong" width="240">
+  <img src="docs/screenshots/snake.png" alt="Snake" width="240">
+  <img src="docs/screenshots/brickmania.png" alt="Brickmania" width="240">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/spacerocks.png" alt="Spacerocks" width="240">
+  <img src="docs/screenshots/sliding-puzzle.png" alt="Sliding Puzzle" width="240">
+  <img src="docs/screenshots/minesweeper.png" alt="Minesweeper" width="240">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/reversi.png" alt="Reversi" width="240">
+  <img src="docs/screenshots/flipit.png" alt="Flipit" width="240">
+  <img src="docs/screenshots/2048.png" alt="2048" width="240">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/maze.png" alt="Maze" width="240">
+  <img src="docs/screenshots/codebuster.png" alt="Codebuster" width="240">
+  <img src="docs/screenshots/dice.png" alt="Dice" width="240">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/jackpot.png" alt="Jackpot" width="240">
+  <img src="docs/screenshots/robotfindskitten.png" alt="Robotfindskitten" width="240">
+</p>
+<!-- q2-readme-screenshots:end -->
+
 ## Status
 
 **Native game selection with fourteen built-in games: Pong, Snake, BrickMania, Spacerocks, Sliding Puzzle, Minesweeper, Reversi, Flipit, 2048, Maze, Codebuster, Dice, Jackpot and Robotfindskitten.** Pong is adapted from Rockbox `apps/plugins/pong.c` (Daniel Stenberg, GPL-2.0-or-later): original ball-paddle collision behavior, offset-dependent angle reflections, ball randomization, score reset and CPU tracking. The user controls the right paddle; the left paddle is CPU-controlled. UI and device platform bridge are new native Q2 code.
