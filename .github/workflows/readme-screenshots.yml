@@ -1,0 +1,91 @@
+name: README screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/readme-screenshots.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-pil build-essential 
+      - name: Capture actual app renderer
+        run: |
+          make check
+          mkdir -p build/captures
+          cat > build/readme-capture.c <<'EOF'
+          #include "native_app.h"
+          #include <assert.h>
+          #include <stdio.h>
+          #include <stdint.h>
+          int main(void){
+           static uint32_t fb[SCREEN_W*SCREEN_H];
+           const char *names[]={"pong","snake","brickmania","spacerocks","sliding-puzzle","minesweeper","reversi","flipit","2048","maze","codebuster","dice","jackpot","robotfindskitten"};
+           for(int g=0;g<14;g++){
+           NativeApp a; app_init(&a,123); a.choice=g; assert(app_input(&a,"k u 218") && a.game==g && a.state==1); app_render(&a,fb,SCREEN_H);
+           char path[128]; snprintf(path,sizeof path,"build/captures/%s.ppm",names[g]); FILE *f=fopen(path,"wb"); assert(f); fprintf(f,"P6\n%d %d\n255\n",SCREEN_W,SCREEN_H);
+           for(int y=0;y<SCREEN_H;y++) for(int x=0;x<SCREEN_W;x++){uint32_t p=fb[x*SCREEN_H+SCREEN_H-1-y];fputc((p>>16)&255,f);fputc((p>>8)&255,f);fputc(p&255,f);} fclose(f);
+           } return 0;
+          }
+          EOF
+          cc -O2 -std=c11 -Isrc build/readme-capture.c src/native_app.c src/native_render.c src/extra_games.c src/puzzle_games.c src/reversi.c src/small_games.c src/tiny_games.c src/fun_games.c -o build/readme-capture
+          ./build/readme-capture
+          mkdir -p docs/screenshots
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          for p in Path('build/captures').glob('*.ppm'):
+           im=Image.open(p); assert im.size==(375,320), im.size
+           im.save(Path('docs/screenshots')/(p.stem+'.png'))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readme-screenshots
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+  publish:
+    needs: capture
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: readme-screenshots
+          path: docs/screenshots
+      - name: Update README
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          names=["pong","snake","brickmania","spacerocks","sliding-puzzle","minesweeper","reversi","flipit","2048","maze","codebuster","dice","jackpot","robotfindskitten"]
+          root=Path('docs/screenshots')
+          for n in names:
+           p=root/(n+'.png')
+           assert p.is_file() and p.stat().st_size>100, p
+          rows=[]
+          for i in range(0,len(names),3):
+           rows.append('<p align="center">\n'+'\n'.join(f'  <img src="docs/screenshots/{n}.png" alt="{n.replace("-", " ").title()}" width="240">' for n in names[i:i+3])+'\n</p>')
+          section='<!-- q2-readme-screenshots:start -->\n## Screenshots\n\nActual app renderer output captured in the desktop host test environment.\n\n'+'\n\n'.join(rows)+'\n<!-- q2-readme-screenshots:end -->\n\n'
+          p=Path('README.md'); text=p.read_text()
+          pattern=r'<!-- q2-readme-screenshots:start -->.*?<!-- q2-readme-screenshots:end -->\s*'
+          if re.search(pattern,text,re.S): text=re.sub(pattern,lambda m:section,text,count=1,flags=re.S)
+          else:
+           m=re.search(r'^## ',text,re.M)
+           i=m.start() if m else len(text)
+           text=text[:i].rstrip()+'\n\n'+section+text[i:]
+          p.write_text(text)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md docs/screenshots/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'docs: add actual app screenshots'
+            git push origin main
+          fi
